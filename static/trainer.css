@@ -44,7 +44,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tabs{display:flex;border-bottom:1px solid var(--shade);margin:8px -16px 8px;padding:0 10px}
 .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:6px 10px;color:var(--font-dim);text-transform:uppercase;font-size:.8em;letter-spacing:.5px}
 .tabs button.on{color:var(--primary);border-bottom-color:var(--primary)}
-.filters{font-size:.85em;color:var(--font-dim);margin-bottom:6px}
+.filters{font-size:.85em;color:var(--font-dim);margin-bottom:6px;display:grid;gap:6px}
+.filters label{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:6px}
+.filters select{font:inherit;color:var(--font);background:var(--bg-high);border:1px solid var(--shade);border-radius:3px;padding:3px 4px;min-width:0}
+.filters .count{color:var(--font-dimmer);font-size:.9em}
 #drill-list{list-style:none;margin:0 -16px;padding:0;max-height:calc(100vh - 290px);overflow:auto}
 #drill-list li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding:7px 16px;cursor:pointer;border-left:3px solid transparent;font-size:.9em}
 #drill-list li:nth-child(odd){background:var(--zebra)}

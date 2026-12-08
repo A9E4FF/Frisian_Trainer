@@ -39,20 +39,23 @@
     return drills.map(d => {
       const e = entry(d.id), att = e.attempts;
       return {id: d.id, kind: d.kind, date: d.date, opponent: d.opponent, side: d.side, score: d.score, total: d.total, pieces: d.pieces,
-        phase: d.phase, box: e.box, due: e.due, status: !att.length ? 'new' : ((e.due || t) <= t ? 'due' : 'later'),
+        phase: d.phase, error_type: d.error_type, box: e.box, due: e.due, status: !att.length ? 'new' : ((e.due || t) <= t ? 'due' : 'later'),
         tries: att.length, last: att.length ? att[att.length - 1].result : null};
     });
   }
 
-  function nextId_(kind, exclude) {
+  function nextId_(ids, order, exclude) {
     const t = today();
-    const rows = summary().filter(r => (!kind || r.kind === kind) && r.id !== exclude);
-    const due = rows.filter(r => r.status === 'due').sort((a, b) => a.due.localeCompare(b.due) || a.box - b.box);
+    let rows = summary().filter(r => !ids || ids.includes(r.id));
+    if (!rows.length) return null;
+    const pool = rows.filter(r => r.id !== exclude); const p = pool.length ? pool : rows;
+    if (order === 'newest') return p.slice().sort((a, b) => (a.status === 'later') - (b.status === 'later') || b.date.localeCompare(a.date))[0].id;
+    if (order !== 'spaced') return p[Math.floor(Math.random() * p.length)].id;
+    const due = p.filter(r => r.status === 'due').sort((a, b) => a.due.localeCompare(b.due) || a.box - b.box);
     if (due.length) return due[0].id;
-    const nw = rows.filter(r => r.status === 'new').sort((a, b) => b.date.localeCompare(a.date));
+    const nw = p.filter(r => r.status === 'new').sort((a, b) => b.date.localeCompare(a.date));
     if (nw.length) return nw[Math.floor(Math.random() * Math.min(10, nw.length))].id;
-    const later = rows.sort((a, b) => (a.due || t).localeCompare(b.due || t));
-    return later.length ? later[0].id : null;
+    return p.slice().sort((a, b) => (a.due || t).localeCompare(b.due || t))[0].id;
   }
 
   // ---- sessions ----
@@ -173,7 +176,7 @@
     body = body || {};
     if (path === 'drills') return {drills: summary(), today: today()};
     if (path === 'start') {
-      const id = body.id || nextId_(body.kind, body.exclude);
+      const id = body.id || nextId_(body.ids, body.order || 'random', body.exclude);
       if (!id || !byId()[id]) return {error: 'no drill'};
       return startDrill(id, !!body.coach);
     }
