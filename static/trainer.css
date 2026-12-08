@@ -44,7 +44,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tabs{display:flex;border-bottom:1px solid var(--shade);margin:8px -16px 8px;padding:0 10px}
 .tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:6px 10px;color:var(--font-dim);text-transform:uppercase;font-size:.8em;letter-spacing:.5px}
 .tabs button.on{color:var(--primary);border-bottom-color:var(--primary)}
-.filters{font-size:.85em;color:var(--font-dim);margin-bottom:6px}
+.filters{font-size:.85em;color:var(--font-dim);margin-bottom:6px;display:grid;gap:6px}
+.filters label{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:6px}
+.filters select{font:inherit;color:var(--font);background:var(--bg-high);border:1px solid var(--shade);border-radius:3px;padding:3px 4px;min-width:0}
+.filters .count{color:var(--font-dimmer);font-size:.9em}
 #drill-list{list-style:none;margin:0 -16px;padding:0;max-height:calc(100vh - 290px);overflow:auto}
 #drill-list li{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding:7px 16px;cursor:pointer;border-left:3px solid transparent;font-size:.9em}
 #drill-list li:nth-child(odd){background:var(--zebra)}
@@ -69,6 +72,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .board[data-board=brown]{background-image:url(board/brown_100.svg)}
 .board[data-board=green]{background-image:url(board/green_100.svg)}
 .squares,.pieces,.coords{position:absolute;inset:0}
+.pieces,.coords{pointer-events:none} /* clicks must reach the squares under the pieces layer */
+.piece{pointer-events:auto}
+button,.sq,.piece,.chooser button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sq{position:absolute;width:10%;height:10%}
 .sq.last{background:rgba(155,199,0,.41)}
 .sq.sel{background:rgba(20,85,30,.5)}
@@ -117,4 +123,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ref .hist i.ok{background:var(--good)}
 .hide-list #list-panel{display:none}
 @media (max-width:1180px){#app{grid-template-columns:auto 320px}.side-list{display:none}.hide-list .side-list{display:none}:root{--bsz:min(76vh,calc(100vw - 440px))}}
-@media (max-width:760px){#app{grid-template-columns:1fr}:root{--bsz:calc(100vw - 70px)}}
+@media (max-width:760px){
+  html,body{overflow-x:hidden}
+  #app{grid-template-columns:minmax(0,1fr);padding:10px 8px;gap:12px}
+  .board-area{gap:6px;justify-content:center}
+  .gauge{width:12px}
+  :root{--bsz:calc(100vw - 44px)}
+  .board-wrap{min-width:0;min-height:0}
+  #top{height:auto;flex-wrap:wrap;gap:4px 12px;padding:6px 10px}
+  .brand{font-size:1.3em} .brand .sub{display:none}
+  #top nav{display:none}
+  #top .stats{margin-left:0;order:3;width:100%;font-size:.8em;gap:10px}
+  .hbtn{padding:3px 6px}
+  .side-list{display:block;order:3}
+  #drill-list{max-height:260px}
+}

@@ -27,7 +27,21 @@
         <button data-kind="hold">Hold</button>
       </div>
       <div class="filters">
-        <label><input type="checkbox" id="only-due"> only due or new</label>
+        <label>Order
+          <select id="f-order">
+            <option value="random">Random</option>
+            <option value="spaced">Due first (spaced repetition)</option>
+            <option value="newest">Newest games first</option>
+          </select></label>
+        <label>Mistake
+          <select id="f-error"><option value="">Any</option></select></label>
+        <label>Pieces on board
+          <select id="f-size"><option value="">Any</option><option value="s">6 or fewer</option><option value="m">7 to 10</option><option value="l">11 to 14</option><option value="xl">15 or more</option></select></label>
+        <label>Position
+          <select id="f-phase"><option value="">Any</option><option value="endgame">Endgame</option><option value="kings on board">Kings on board</option></select></label>
+        <label>Status
+          <select id="f-status"><option value="">Any</option><option value="open">Due or new</option><option value="new">New</option><option value="due">Due</option><option value="failed">Last try failed</option><option value="done">Last try succeeded</option></select></label>
+        <div class="count" id="f-count"></div>
       </div>
       <ul id="drill-list"></ul>
     </div>

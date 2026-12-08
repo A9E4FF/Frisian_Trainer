@@ -1,9 +1,26 @@
 const $ = id => document.getElementById(id);
-const api = (path, body) => fetch('/api/' + path, body ? {method: 'POST', body: JSON.stringify(body)} : {}).then(r => r.json());
+const fetchApi = (path, body) => fetch('/api/' + path, body ? {method: 'POST', body: JSON.stringify(body)} : {}).then(r => r.json());
+const api = (path, body) => (window.api || fetchApi)(path, body); // the single-file page defines window.api
 
 let S = null;          // state of the running drill
 let drills = [];       // summaries
 let kind = '';
+const filt = {order: 'random', error: '', size: '', phase: '', status: ''};
+const sizeOf = n => n <= 6 ? 's' : n <= 10 ? 'm' : n <= 14 ? 'l' : 'xl';
+function passes(d) {
+  if (kind && d.kind !== kind) return false;
+  if (filt.error && d.error_type !== filt.error) return false;
+  if (filt.phase && d.phase !== filt.phase) return false;
+  if (filt.size && sizeOf(d.total) !== filt.size) return false;
+  const st = filt.status;
+  if (st === 'open' && d.status === 'later') return false;
+  if (st === 'new' && d.status !== 'new') return false;
+  if (st === 'due' && d.status !== 'due') return false;
+  if (st === 'failed' && d.last !== 'fail') return false;
+  if (st === 'done' && d.last !== 'success') return false;
+  return true;
+}
+const nextReq = exclude => ({ids: drills.filter(passes).map(d => d.id), order: filt.order, exclude});
 let flipped = false;
 let sel = null;        // selected square
 let pieceEls = new Map(); // square -> element
@@ -33,7 +50,7 @@ function buildBoard() {
   }
 }
 
-const pieceUrl = p => `piece/wide_crown/${p.color === 'white' ? 'w' : 'b'}${p.role === 'king' ? 'K' : 'M'}.svg`;
+const pieceUrl = p => { const f = `${p.color === 'white' ? 'w' : 'b'}${p.role === 'king' ? 'K' : 'M'}`; return window.PIECES ? window.PIECES[f] : `piece/wide_crown/${f}.svg`; };
 
 function renderPieces(animate) {
   const layer = $('pieces');
@@ -172,8 +189,11 @@ async function refreshList() {
   const done = drills.filter(d => d.last === 'success').length;
   $('stats').innerHTML = `<span><b>${due}</b> due</span><span><b>${nw}</b> new</span><span><b>${done}</b>/${drills.length} converted</span>`;
   const ul = $('drill-list'); ul.innerHTML = '';
-  const onlyDue = $('only-due').checked;
-  drills.filter(d => (!kind || d.kind === kind) && (!onlyDue || d.status !== 'later')).forEach(d => {
+  const shown = drills.filter(passes);
+  $('f-count').textContent = `${shown.length} of ${drills.length} positions`;
+  const sel = $('f-error');
+  if (sel.options.length === 1) [...new Set(drills.map(d => d.error_type))].sort().forEach(t => sel.add(new Option(t, t)));
+  shown.forEach(d => {
     const li = document.createElement('li'); li.dataset.id = d.id;
     if (S && S.drill.id === d.id) li.className = 'cur';
     const label = d.status === 'new' ? 'new' : d.status === 'due' ? 'due' : (d.last === 'success' ? '✓' : '·');
@@ -187,20 +207,21 @@ async function refreshList() {
 async function start(req) {
   req.coach = $('coach').checked;
   const r = await api('start', req);
-  if (r.error) { alert(r.error); return; }
+  if (r.error) { alert(r.error === 'no drill' ? 'No positions match these filters.' : r.error); return; }
   S = r; sel = null; hideChooser(); flipped = S.user === 'black';
   buildBoard(); pieceEls.forEach(e => e.remove()); pieceEls = new Map();
   render(false); refreshList();
 }
 
 // ---------- buttons ----------
-$('b-next').onclick = () => start({kind, exclude: S && S.drill.id});
+$('b-next').onclick = () => start(nextReq(S && S.drill.id));
 $('b-again').onclick = () => start({id: S.drill.id});
 $('b-hint').onclick = async () => { S = await api('hint', {sid: S.sid}); render(false); };
 $('b-stop').onclick = async () => { S = await api('resign', {sid: S.sid}); render(false); refreshList(); };
 $('b-flip').onclick = () => { flipped = !flipped; buildBoard(); pieceEls.forEach((el, sq) => place(el, sq)); paintSquares(); };
 $('coach').onchange = async () => { if (S) S = await api('coach', {sid: S.sid, coach: $('coach').checked}); };
-$('only-due').onchange = refreshList;
+for (const [id, k] of [['f-order', 'order'], ['f-error', 'error'], ['f-size', 'size'], ['f-phase', 'phase'], ['f-status', 'status']])
+  $(id).onchange = e => { filt[k] = e.target.value; refreshList(); };
 $('kind-tabs').onclick = e => { if (e.target.dataset.kind === undefined) return;
   kind = e.target.dataset.kind; document.querySelectorAll('#kind-tabs button').forEach(b => b.classList.toggle('on', b === e.target)); refreshList(); };
 $('nav-list').onclick = e => { e.preventDefault(); document.body.classList.toggle('hide-list'); };
@@ -209,4 +230,4 @@ document.documentElement.dataset.theme = localStorage.theme || '';
 document.addEventListener('keydown', e => { if (e.key === 'f') $('b-flip').click(); if (e.key === 'n' && S && S.status !== 'playing') $('b-next').click(); });
 
 buildBoard();
-refreshList().then(() => start({}));
+(window.ready || Promise.resolve()).then(refreshList).then(() => start(nextReq()));

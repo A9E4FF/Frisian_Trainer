@@ -82,26 +82,32 @@ class Store:
             out.append({
                 "id": d["id"], "kind": d["kind"], "date": d["date"], "opponent": d["opponent"],
                 "side": d["side"], "score": d["score"], "total": d["total"], "pieces": d["pieces"],
-                "phase": d["phase"], "box": e["box"], "due": e["due"],
+                "phase": d["phase"], "error_type": d["error_type"], "box": e["box"], "due": e["due"],
                 "status": "new" if not att else ("due" if (e["due"] or t) <= t else "later"),
                 "tries": len(att),
                 "last": att[-1]["result"] if att else None,
             })
         return out
 
-    def next_id(self, kind=None, exclude=None):
+    def next_id(self, ids=None, order="random", exclude=None):
+        """Pick the next drill among ids (all drills if None). order: random, spaced (due first), newest."""
         t = today().isoformat()
-        rows = [r for r in self.summary() if (not kind or r["kind"] == kind) and r["id"] != exclude]
-        due = sorted([r for r in rows if r["status"] == "due"], key=lambda r: (r["due"], r["box"]))
+        rows = [r for r in self.summary() if (ids is None or r["id"] in ids)]
+        if not rows:
+            return None
+        pool = [r for r in rows if r["id"] != exclude] or rows
+        if order == "random":
+            return random.choice(pool)["id"]
+        if order == "newest":
+            return sorted(pool, key=lambda r: (r["status"] == "later", -int(r["date"].replace("-", ""))))[0]["id"]
+        due = sorted([r for r in pool if r["status"] == "due"], key=lambda r: (r["due"], r["box"]))
         if due:
             return due[0]["id"]
-        new = [r for r in rows if r["status"] == "new"]
+        new = [r for r in pool if r["status"] == "new"]
         if new:
-            # most recent games first, but not always the same one
             new.sort(key=lambda r: r["date"], reverse=True)
             return random.choice(new[:10])["id"]
-        later = sorted(rows, key=lambda r: (r["due"] or t))
-        return later[0]["id"] if later else None
+        return sorted(pool, key=lambda r: (r["due"] or t))[0]["id"]
 
 
 class Session:
@@ -370,7 +376,8 @@ class Handler(SimpleHTTPRequestHandler):
         path = self.path
         try:
             if path == "/api/start":
-                did = req.get("id") or app.store.next_id(req.get("kind"), req.get("exclude"))
+                ids = set(req["ids"]) if req.get("ids") is not None else None
+                did = req.get("id") or app.store.next_id(ids, req.get("order", "random"), req.get("exclude"))
                 if not did or did not in app.store.by_id:
                     return self.send_json({"error": "no drill"}, 404)
                 return self.send_json(app.start(did, bool(req.get("coach", True))))

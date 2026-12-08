@@ -47,3 +47,23 @@ Look and feel follow [Lidraughts](https://github.com/RoepStoep/lidraughts): its 
 
 `data/` holds your games and progress and is not committed. Keys: `f` flips the board, `n` starts the next position
 once a drill is over.
+
+## Single-file version (`trainer.html`)
+
+The same trainer as one HTML file that needs no server and no Python: rún runs inside the page as WebAssembly (about
+1.4 s to load, 0.4 s per reply at depth 14), the drills and the Lidraughts board are embedded, and progress is kept in the
+browser's local storage. Open the file in any current browser.
+
+    python3 build_drills.py errors.csv                       # as above, makes data/drills.json
+    python3 html/build_html.py --net run/engine/data/eval_frisian10.net   # writes trainer.html (about 11 MB)
+
+`trainer.html` contains your drills, so it is git-ignored. In the page, *Load drills* swaps in another `drills.json` and
+*Reset progress* clears the spaced-repetition state.
+
+Limits compared with the server version: depth 14 instead of 16, one thread, no endgame bitbases or opening book
+(the engine has none for Frisian anyway), and progress lives in one browser, not in `data/progress.json`.
+
+Files: `html/rules.js` (rules, checked against `rules/frisian_ref.py` by `html/test_rules.js` on 8,691 positions),
+`html/local.js` (drill logic), `html/worker.js` (runs the engine), `html/scan.wasm` (the engine) and `wasm/` (how it was
+built: `wasm/build.sh PATH/TO/run/engine/src PATH/TO/wasi-sdk`). The network file is not stored here; it is read from rún
+when the page is built.
