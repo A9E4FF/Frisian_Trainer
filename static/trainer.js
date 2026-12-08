@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-const api = (path, body) => fetch('/api/' + path, body ? {method: 'POST', body: JSON.stringify(body)} : {}).then(r => r.json());
+const fetchApi = (path, body) => fetch('/api/' + path, body ? {method: 'POST', body: JSON.stringify(body)} : {}).then(r => r.json());
+const api = (path, body) => (window.api || fetchApi)(path, body); // the single-file page defines window.api
 
 let S = null;          // state of the running drill
 let drills = [];       // summaries
@@ -33,7 +34,7 @@ function buildBoard() {
   }
 }
 
-const pieceUrl = p => `piece/wide_crown/${p.color === 'white' ? 'w' : 'b'}${p.role === 'king' ? 'K' : 'M'}.svg`;
+const pieceUrl = p => { const f = `${p.color === 'white' ? 'w' : 'b'}${p.role === 'king' ? 'K' : 'M'}`; return window.PIECES ? window.PIECES[f] : `piece/wide_crown/${f}.svg`; };
 
 function renderPieces(animate) {
   const layer = $('pieces');
@@ -209,4 +210,4 @@ document.documentElement.dataset.theme = localStorage.theme || '';
 document.addEventListener('keydown', e => { if (e.key === 'f') $('b-flip').click(); if (e.key === 'n' && S && S.status !== 'playing') $('b-next').click(); });
 
 buildBoard();
-refreshList().then(() => start({}));
+(window.ready || Promise.resolve()).then(refreshList).then(() => start({}));
